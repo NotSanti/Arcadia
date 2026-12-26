@@ -60,129 +60,28 @@ for k,c in enumerate(['192346','101831']):
    if R(0,4)==1:pine(x,yy+2,R(6,17)+int((max(0,dist-80))*.4),c)
 for x,y,h in [(455,114,64),(475,110,90),(494,114,71),(281,124,45),(268,121,70),(239,100,47),(295,132,28)]:pine(x,y,h,'0d162d')
 im.save('public/dusk.png')
-sprites=[
-"""
-      wwwww
-    wwwwwwwww
-   wwwwwwwwwww
-  wwwwwwwwwwwwa
-  wwwwwwwwwwwwa
- wwwkkwwwkkwwwaa
- wwwkkwwwkkwwwaa
- wwwkkwwwkkwwwaa
- wpwwwkkkwwwppaa
- wwwwwkkkwwwwwaa
- wwwwwwwwwwwwwaa
- wwwwwwwwwwwwaaa
- wwwawwwawwwawaa
- awa awa awa  aa
-  a   a   a
-""",
-"""
-         y
-        yy   y
-     y  yoo yy
-     yo oooyy
-   y yooooooy y
-   yyooooooooy
-  yoooaaaaaoooy
-  yooawwwaaaooy
- yooawwaakkaaooy
- yooawaaakkaaooy
- yooaakaaaaaaooy
- yooaakakakaaoy
-  yoaaaakkabboy
-   yoaaaaabboy
-    yybbbbbyy
-""",
-"""
-             pp
-            pwwp
-           pwwppp
-          aapppp
-         awwaap
-        yyawwa
-       yyyooa
-      yyyooo
-     yyyooo
-    yyyooo
-   yyyooo
-  yyyooo
-  wwwoo
- wwwww
- kkw
-kk
-""",
-"""
-     wwwwwww
-  wwwwwwwwwwwww
- wwwwwkkkwwwwwwa
- awwwwwwwwwwwwaa
- aawwwwwwwwwaaab
- aaaawwwwwaabbbb
- aaaaaawaaabbbwb
- awaaaaaaabbbwwb
- awwaaaaaabbbwwb
- aaaaaawaabbbbbb
- aaaaaawaabwwbbb
- aawaaaaaabwwbbb
-  awwaaaaabbbbbb
-    aaaaaabbbb
-      aaaabb
-""",
-"""
-       gggg
-     ggwwgggg
-    ggwgggggag
-    gwggggggag
-    ggkkggkkag
-    ggkkggkkag
-   aagggkkgggaa
- awwwaaaaaaaawwaa
-wwaaaaaaaaaaaaaaaw
-aabbyybbbyybbbyyba
-  bbbbbbbbbbbbbb
-     gggggggg
-""",
-"""
-        w
-       yyy
- y      y      y
-yyy    yyy    yyy
- yy   yyyyy   yy
- ywyyyywyyyyyyyy
- ywyyyypyyyyyyyy
- yyyoopp pooyyyy
- yyyyooppooyyyyy
-  yooooyooyoooy
-  ooooooooooooo
-  ywwyyyyyyyyyy
-  ooooooooooooo
-""".replace('pp p','pppp')]
-for i,(a,b,f) in enumerate([('44328b','c78cff','392469'),('b02e42','ff9060','a3203d'),('08767e','59f7c9','14697a'),('323fa6','77baff','313980'),('302373','b378fa','332065'),('a43866','ffae55','8e3353')]):
- im=Image.new('RGB',(144,84));d=ImageDraw.Draw(im)
- for y in range(84):
-  for x in range(144):
-   im.putpixel((x,y),mix(a,b,1.26-((x-72)**2+(y-52)**2)**.5/68))
- for j in range(46):
-  x,y=R(0,143),R(0,80)
-  if j%5==0:star(x,y,'fff8bd')
-  else:rect(x,y,1,1,mix(b,'ffffff',.5))
- for x in range(144):
-  y=int(64+7*sin(x/10+i)+4*sin(x/4))
-  rect(x,y,1,85-y,f)
-  if i in [0,4] and R(0,4)==0:pine(x,y+2,R(5,24),f)
-  if i in [1,5] and x%17==0:
-   h=R(10,29);rect(x,72-h,10,h,f)
-   for j in range(3):rect(x+4*j,70-h,2,4,f)
- if i==2:
-  for x,y in [(15,34),(110,51),(87,14)]:rect(x,y,10,3,'ffd380')
- if i==4:
-  dot(28,23,9,'ec87ca');d.line((13,29,43,17),fill='#ffcf97',width=2)
- palette=dict(k='201938',w='fff9f3',a=['c4baff','eda555','96a7d5','bcdafc','8196de','ffffab'][i],b=['958acc','b85529','194797','767dea','434384','fd7147'][i],o='ff783c',y='ffdc57',p='ff8091',g='80ffba')
- lines=sprites[i].strip('\n').splitlines()
- pixels=[(72-len(max(lines,key=len))+x*2,39-len(lines)+y*2,palette[ch]) for y,line in enumerate(lines) for x,ch in enumerate(line) if ch!=' ']
- for x,y,c in pixels:rect(x-2,y-2,6,8,'251940')
- for x,y,c in pixels:rect(x,y,2,2,c)
- for x,y in [(43,29),(97,46),(91,17)]:star(x,y,'fffdd6')
- im.save(f'public/tile{i}.png')
+im=Image.new('RGB',(256,128));d=ImageDraw.Draw(im)
+for y in range(128):
+ for x in range(256):
+  c=mix('171849','ac5cd6',y/108)
+  im.putpixel((x,y),mix(c,'50c9e4',(y/120)*(1-x/200)))
+for j in range(125):
+ x,y=R(0,255),R(0,98)
+ if j%10==0:star(x,y,'fff2b7')
+ else:rect(x,y,1,1,'e6ceff')
+for i,c in enumerate(['ff779f','ff9851','ffe989','80ffac','5aedff','9085ff']):
+ d.polygon([(138,52+i*2),(256,6+i*10),(256,16+i*10),(138,54+i*2)],fill=color(c))
+for k,c in enumerate(['7151ae','463889','252054']):
+ for x in range(256):
+  y=int(108+k*12-abs(x-128)*.32+8*sin(x*.08+k*4)+R(-2,1))
+  if y<128:rect(x,y,1,128-y,c)
+  if k==2 and x%4==0:pine(x,y,R(4,22),c)
+def facet(coords,c):d.polygon(coords,fill=color(c))
+A,B,C,D,E=(126,21),(88,85),(168,85),(128,97),(125,66)
+facet([A,B,E],'befbff');facet([A,C,E],'9c84ff');facet([B,D,E],'48cfeb');facet([C,D,E],'f385e5')
+facet([A,(115,68),E],'faffff');facet([A,(142,72),E],'cdc6ff')
+facet([B,(115,68),E],'83ecfc');facet([D,E,(142,72)],'8b81fe')
+d.line([A,B,D,C,A],fill='#fff5ee',width=2)
+d.line([(0,56),(105,56)],fill='#d7ffff',width=3)
+for x,y in [(104,56),(125,22),(98,82),(161,81),(74,36),(177,32)]:star(x,y,'ffffff')
+im.save('public/prism.png')

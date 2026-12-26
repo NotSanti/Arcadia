@@ -1,0 +1,501 @@
+article {
+  display: block;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.game {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 5%;
+  padding: 18px;
+}
+.game .cover {
+  width: 45%;
+  aspect-ratio: 2;
+}
+.blurb {
+  max-width: 39%;
+  padding: 8px 0;
+}
+.blurb h3 {
+  font-size: clamp(26px, 3vw, 36px);
+  margin: 9px 0;
+}
+.blurb small {
+  margin: 0;
+}
+.blurb p {
+  font-weight: 440;
+}
+.blurb b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mint);
+  margin-top: 22px;
+}
+[data-heart] {
+  right: 25px;
+  top: 25px;
+}
+fieldset {
+  margin: 14px 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0 0 10px;
+  font-weight: 600;
+}
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.avatars label {
+  position: relative;
+  cursor: pointer;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.avatars input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.avatars span {
+  background: var(--surface);
+  pointer-events: none;
+}
+.avatars input:checked + span {
+  background: #253e45;
+  outline: 2px solid var(--mint);
+}
+.avatars input:focus-visible + span {
+  outline: 3px solid white;
+}
+.trail {
+  max-width: 620px;
+  overflow-wrap: anywhere;
+}
+.trail header {
+  height: 78px;
+}
+.trail strong {
+  font-size: 22px;
+}
+.trail h2 {
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+.trail p {
+  margin: 12px 0;
+  font-size: 15px;
+}
+.trail small {
+  margin: 0;
+  display: block;
+  font-size: 13px;
+}
+.trail button,
+.trail select {
+  font-variant-numeric: tabular-nums;
+}
+.connecting {
+  padding-top: 22vh;
+}
+.wide {
+  width: 100%;
+  min-height: 52px;
+  margin: 8px 0;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.panel {
+  background: #141e34ab;
+  border: 1px solid var(--line);
+  padding: clamp(14px, 4vw, 28px);
+  border-radius: 23px;
+}
+.invite,
+.split,
+.ends,
+.people li,
+.adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.invite {
+  background:
+    linear-gradient(100deg, #131c3ae6, #130e3091),
+    url("/prism.png") center/cover;
+  border-radius: 16px;
+  padding: 18px;
+}
+.invite small {
+  color: #eee9ff;
+}
+.invite button {
+  background: #18243dcc;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  padding: 0 14px;
+}
+.invite #code {
+  font-size: clamp(18px, 5vw, 27px);
+  padding: 0;
+  letter-spacing: 0.08em;
+  background: none;
+  border: none;
+  color: var(--mint);
+}
+.people {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.people li {
+  justify-content: start;
+  gap: 12px;
+  font-weight: 580;
+}
+.people li:last-child {
+  border: none;
+}
+.people b {
+  margin-left: auto;
+  font-weight: 660;
+  text-align: right;
+  white-space: nowrap;
+}
+.people small {
+  margin-top: 3px;
+}
+.face,
+.key {
+  background: color-mix(in srgb, var(--who) 18%, #101528);
+  border: 1px solid var(--who);
+  flex: none;
+}
+.key {
+  background: var(--who);
+  color: #101528;
+  font-size: 14px;
+}
+.live:before {
+  content: "●";
+  color: var(--mint);
+  font-size: 10px;
+  margin-right: 5px;
+}
+.settings {
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.settings h2,
+.settings p {
+  margin: 0;
+}
+.settings button {
+  color: var(--mint);
+}
+.settings p {
+  margin: 7px 0;
+}
+#settings select,
+textarea {
+  width: 100%;
+  display: block;
+  padding: 12px;
+  color: white;
+  background: #121a2e;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  margin: 8px 0 14px;
+}
+#settings nav button {
+  padding: 0 10px;
+  margin: 0;
+}
+#settings label:has(input) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  cursor: pointer;
+}
+#settings input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mint);
+  flex: none;
+}
+.packs {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 14px;
+  gap: 3px 8px;
+}
+#settings .split label {
+  flex: 1;
+}
+#settings [role="alert"] {
+  color: #ffb4be;
+}
+#settings button.primary {
+  position: sticky;
+  bottom: 0;
+}
+.headline {
+  text-align: center;
+  margin: 20px 0;
+}
+.headline h1 {
+  font-size: clamp(28px, 6vw, 42px);
+  margin: 9px 0;
+  line-height: 1.16;
+}
+.headline small,
+#clock,
+.scores b {
+  color: var(--mint);
+}
+#clock {
+  font-variant-numeric: tabular-nums;
+}
+.spectrum {
+  padding: 20px 12px;
+  background: #0b1226;
+  border-radius: 18px;
+  margin: 20px 0;
+}
+.ends {
+  align-items: start;
+}
+.ends b {
+  max-width: 46%;
+  font-size: 15px;
+}
+.ends b:first-child {
+  color: #81ddff;
+}
+.ends b:last-child {
+  color: #ffad99;
+  text-align: right;
+}
+.scale {
+  position: relative;
+  margin: 56px 8px calc(12px + var(--lift));
+  height: 20px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #61d9ff,
+    #8183fe,
+    #de73f2,
+    #ff7888,
+    #ffba66
+  );
+}
+.zones {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.zones div {
+  position: absolute;
+  left: var(--target);
+  height: 100%;
+  background: #fff6;
+  border-inline: 2px solid #fff9;
+  transform: translateX(-50%);
+  animation: spread calc(0.6s * var(--speed)) var(--ease);
+}
+@keyframes spread {
+  from {
+    width: 0;
+  }
+}
+.target {
+  position: absolute;
+  left: var(--target);
+  transform: translate(-50%, -100%);
+  top: -9px;
+  color: #071d2c;
+  background: #fbffde;
+  padding: 5px 8px;
+  border-radius: 9px;
+  animation: pop calc(0.4s * var(--speed)) var(--ease);
+}
+.target:after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  left: calc(50% - 2px);
+  height: 39px;
+  background: #fff;
+  top: 100%;
+}
+.mark {
+  position: absolute;
+  top: calc(26px + var(--n) * 15px);
+  background: var(--who);
+  color: #08122a;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  font: 700 12px system-ui;
+  animation: pop 0.45s var(--ease) both;
+  animation-delay: calc((0.35s + var(--n) * 0.08s) * var(--speed));
+}
+.mark:before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  height: calc(15px + var(--n) * 15px);
+  background: var(--who);
+  width: 2px;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+}
+#slider {
+  position: absolute;
+  inset: -14px -14px;
+  width: calc(100% + 28px);
+  height: 48px;
+  background: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+#slider::-webkit-slider-thumb {
+  appearance: none;
+  background: #11263c;
+  border: 5px solid #fff;
+  width: 28px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px #0006;
+}
+#slider::-moz-range-thumb {
+  background: #11263c;
+  border: 5px solid white;
+  width: 18px;
+  height: 24px;
+  border-radius: 10px;
+}
+.adjust {
+  justify-content: center;
+  margin-top: 8px;
+}
+.adjust button {
+  font-size: 23px;
+  padding: 0;
+  width: 48px;
+}
+output {
+  font-size: 28px;
+  font-weight: 700;
+  width: 72px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.scores li {
+  animation: arrive 0.4s var(--ease) backwards;
+  animation-delay: calc(0.06s * var(--n));
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+details {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .game {
+    display: block;
+    padding: 0;
+  }
+  .game .cover {
+    width: 100%;
+    border-radius: 0;
+    aspect-ratio: 2.25;
+  }
+  .blurb {
+    padding: 18px;
+    max-width: none;
+  }
+  .blurb b {
+    margin-top: 14px;
+  }
+  [data-heart] {
+    right: 12px;
+    top: 12px;
+    min-height: 40px;
+    width: 40px;
+  }
+  .trail header {
+    height: 69px;
+  }
+  .trail strong {
+    font-size: 20px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .people li {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .invite {
+    padding: 12px;
+  }
+  .invite button {
+    padding: 0 9px;
+  }
+  .packs {
+    font-size: 13px;
+  }
+  .scores strong {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
