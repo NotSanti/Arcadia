@@ -36,6 +36,7 @@ const $ = (q) => document.querySelector(q),
 import { room, randomCode, animals } from "./room";
 import { genres } from "./topics";
 import {
+  MIN_PLAYERS,
   roundCount,
   poolSize,
   assignments,
@@ -87,7 +88,7 @@ function library() {
         ? "<p>Tap the heart on a game to save it here.</p>"
         : !"prism trail".includes(search.value.trim().toLowerCase())
           ? "<p>No matching games.</p>"
-          : `<div class="card"><button class="game"><div class="cover">${art()}</div><div class="blurb"><small>${icon("users")}3–12 players</small><h3>Prism Trail</h3><p>Give a clue. Find the hidden point on a spectrum. Get closer than your friends.</p><b>View game ${icon("arrow-right")}</b></div></button><button data-heart aria-pressed="${favorite()}" aria-label="Favorite Prism Trail">${icon("heart")}</button></div>`;
+          : `<div class="card"><button class="game"><div class="cover">${art()}</div><div class="blurb"><small>${icon("users")}${MIN_PLAYERS}–12 players</small><h3>Prism Trail</h3><p>Give a clue. Find the hidden point on a spectrum. Get closer than your friends.</p><b>View game ${icon("arrow-right")}</b></div></button><button data-heart aria-pressed="${favorite()}" aria-label="Favorite Prism Trail">${icon("heart")}</button></div>`;
     icons();
     if ($(".game")) {
       $(".game").onclick = details;
@@ -129,7 +130,7 @@ function library() {
 function details() {
   modal(
     "Prism Trail",
-    `<div class="cover">${art()}</div><p>3–12 players · Individual scores</p><ol><li>Everyone writes two clues before play starts. Aim for the teal center of each private dial.</li><li>Turn the dial for each friend’s clue. You have four minutes or until everyone locks in.</li><li>Earn up to four points for closeness. Highest total after two rotations wins. Average distance breaks ties.</li></ol><button class="primary" id="start">Host lobby</button><button id="enter">Join with code</button>`,
+    `<div class="cover">${art()}</div><p>${MIN_PLAYERS}–12 players · Individual scores</p><ol><li>Everyone writes two clues before play starts. Aim for the teal center of each private dial.</li><li>Turn the dial for each friend’s clue. You have four minutes or until everyone locks in.</li><li>Earn up to four points for closeness. Highest total after two rotations wins. Average distance breaks ties.</li></ol><button class="primary" id="start">Host lobby</button><button id="enter">Join with code</button>`,
   );
   $("#start").onclick = () => identity("host");
   $("#enter").onclick = () => identity("join");
@@ -255,12 +256,8 @@ function setup(s, me, host) {
     ? "Select a genre or add custom topics."
     : size < n
       ? "Choose more topics for two clues per player."
-      : s.players.length < 3
-        ? "Waiting for " +
-          (3 - s.players.length) +
-          " more " +
-          (s.players.length === 2 ? "player" : "players") +
-          "."
+      : s.players.length < MIN_PLAYERS
+        ? "Waiting for one more player."
         : s.players.some((p) => !p.online)
           ? "Waiting for players to reconnect."
           : "";
@@ -376,7 +373,7 @@ function scoreboard(s, me, host, final) {
      return `<li style="--n:${i}"><strong>${list.findIndex((x) => x.total === p.total && x.avg === p.avg) + 1}</strong>${pill(p)}<div>${esc(p.name)}${p.id === me ? " (you)" : ""}<small>${p.perfect} perfect</small></div><b>${!final && pts != null ? `<small>+${pts}</small>` : ""}${p.total} pts</b></li>`;
    })
    .join("")}</ol>
- ${host ? (final ? `<button class="primary wide" id="begin" ${s.players.some((p) => !p.online) || s.players.length < 3 ? "disabled" : ""}>Play again</button><button class="wide" id="back">Return to lobby</button>` : `<button class="primary wide" id="next">${s.order.length > 1 ? "Next round" : "See final results"}</button>`) : "<p>Waiting for the host…</p>"}
+ ${host ? (final ? `<button class="primary wide" id="begin" ${s.players.some((p) => !p.online) || s.players.length < MIN_PLAYERS ? "disabled" : ""}>Play again</button><button class="wide" id="back">Return to lobby</button>` : `<button class="primary wide" id="next">${s.order.length > 1 ? "Next round" : "See final results"}</button>`) : "<p>Waiting for the host…</p>"}
  ${final ? `<h2>Round history</h2>${s.history.map((r, i) => `<details><summary>${i + 1}. ${esc(r.clue)}</summary><p>${esc(r.giver)} · ${esc(r.left)} → ${esc(r.right)}</p>${resultRows(r)}</details>`).join("")}` : ""}`;
 }
 function play(s, me, secret) {

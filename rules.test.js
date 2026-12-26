@@ -101,6 +101,8 @@ it("times out absent guesses and stops below minimum", () => {
   send(s, g, "open", 0, {}, 240001);
   expect(s.history[0].results.every((x) => x.pts === 0)).toBe(true);
   drop(s, g);
+  expect(s.phase).toBe("reveal");
+  drop(s, s.players[0].id);
   expect(s.phase).toBe("lobby");
 });
 it("ranks equal totals by average distance and keeps exact ties", () => {
@@ -145,4 +147,15 @@ it("rejects stale rounds, late locks and a non-host start", () => {
   send(s, other, "lock", null, {}, 240000);
   expect(s.locked).toEqual([]);
   expect(s.phase).toBe("collect");
+});
+
+it("requires two players and closes a duel when a player leaves", () => {
+  const s = setup();
+  s.players.pop();
+  prepare(s);
+  expect(s.phase).toBe("guess");
+  expect(s.order).toHaveLength(4);
+  drop(s, "b");
+  expect(s.phase).toBe("lobby");
+  expect(start(s)).toBe(false);
 });

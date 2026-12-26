@@ -2,7 +2,7 @@
 
 [Open Arcadia](https://arcadia-eta-eight.vercel.app) · [Game architecture](ARCHITECTURE.md) · [Design notes](DESIGN.md)
 
-Arcadia is a mobile-first game library for friends. Its first game, **Prism Trail**, is an individual spectrum guessing game for 3–12 players. Bring a phone or a browser for each player. No account is needed.
+Arcadia is a mobile-first game library for friends. Its first game, **Prism Trail**, is an individual spectrum guessing game for 2–12 players. Bring a phone or a browser for each player. No account is needed.
 
 <img src="public/prism.png" alt="A crystal splitting light above a pixel forest" width="512">
 
@@ -12,7 +12,7 @@ Arcadia is a mobile-first game library for friends. Its first game, **Prism Trai
 2. Open **Edit** to choose from 17 genres and 204 topics, add your own pairs, or change the scoring difficulty and reveal speed. Pick enough topics for two rounds per player.
 3. Everyone writes two clues at the same time, with no countdown. Only you see your two target fans. Aim for the teal center. For example, between “Pocket sized” and “Room sized”, you might write “a folding bike”. When everyone submits, the first of two rotations begins.
 4. For each friend's clue, tap or drag the half-circle dial, or use the arrow keys. The needle clicks at each step. Toggle sound and vibration separately on supported devices. Select **Lock in guess** when ready. The round closes when everyone guessing has locked in or four minutes have passed.
-5. Check the colored markers and points at reveal. The host advances from the standings. Each clue appears once, so a three-player match has six rounds. Highest total wins. Lower average distance breaks ties, and players still tied share the win.
+5. Check the colored markers and points at reveal. The host advances from the standings. Each clue appears once, so a two-player match has four rounds. Highest total wins. Lower average distance breaks ties, and players still tied share the win.
 
 | Points | Classic distance | Relaxed | Expert |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Distance is measured on the entire 0–100 track. A perfect guess hits the exact
 
 Use a recent browser over HTTPS or localhost. Play with people you trust. Anyone with the code can join an open room. PeerJS Cloud handles signaling. WebRTC data channels carry game updates. External ICE services may help connect peers, and participants may learn one another's IP addresses. There is no app backend or database. A modified browser could cheat.
 
-Keep the game in the foreground. The host browser coordinates play. Reloading the same tab attempts to reclaim your seat using session storage. After a disconnect, the room holds your seat for 45 seconds. A remaining browser attempts to take over if the host leaves. Host migration is best effort. If fewer than three players remain during a match, the game returns to the lobby. If all tabs close, there is no persistent server to keep the room alive.
+Keep the game in the foreground. The host browser coordinates play. Reloading the same tab attempts to reclaim your seat using session storage. After a disconnect, the room holds your seat for 45 seconds. A remaining browser attempts to take over if the host leaves. Host migration is best effort. If fewer than two players remain during a match, the game returns to the lobby. If all tabs close, there is no persistent server to keep the room alive.
 
 If a connection fails, check the host is online and try another network. Some corporate, school or cellular networks block peer connections. Names, avatars and favorites use local storage. Room snapshots and your private turn value use session storage.
 
@@ -49,6 +49,7 @@ Run the following from a second terminal with the dev server on port 5173. Brows
 | Command | Coverage |
 | --- | --- |
 | `APP_URL=http://localhost:5173 node ui-test.mjs` | Library, responsive layouts, profile, favorites and entry dialogs |
+| `PLAYERS=2 SIMULATE_PEERS=1 node check.mjs` | Two players, four rounds, simulated transport |
 | `SIMULATE_PEERS=1 node check.mjs` | Three browser tabs, test-only transport, reload, a complete match and host migration |
 | `node check.mjs` | Same flow with real PeerJS signaling and WebRTC, requires a compatible network |
 

@@ -9,6 +9,7 @@ const b = await chromium.launch({
   ],
 });
 const pages = [];
+const count = process.env.PLAYERS === "2" ? 2 : 3;
 const context = await b.newContext();
 if (process.env.SIMULATE_PEERS)
   await context.route("**/deps/peerjs.js*", (route) =>
@@ -49,12 +50,12 @@ try {
   await host.selectOption("[name=speed]", "0.6");
   await host.click("#settings .primary");
   await join(1, host.url());
-  await join(2, host.url());
-  await host.waitForSelector(".people li:nth-child(3)");
+  if (count === 3) await join(2, host.url());
+  await host.waitForSelector(`.people li:nth-child(${count})`);
   await pages[1].reload();
   await pages[1].waitForSelector("#code");
   await host.waitForSelector("#begin:enabled");
-  assert.equal(await host.locator(".people li").count(), 3);
+  assert.equal(await host.locator(".people li").count(), count);
   await host.screenshot({ path: "/tmp/lobby.png", fullPage: true });
   await host.click("#begin");
 
@@ -70,7 +71,7 @@ try {
   assert.equal(await pages[1].inputValue("#clue input"), "A treasure map 1");
   await Promise.all(pages.map((p) => p.click("#clue button")));
   const givers = new Set();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < count * 2; i++) {
     await Promise.all(
       pages.map((p) =>
         p.waitForFunction((n) => {
@@ -138,7 +139,7 @@ try {
     await host.click("#next");
     console.log("round", i + 1);
   }
-  assert.equal(givers.size, 3);
+  assert.equal(givers.size, count);
   await Promise.all(pages.map((p) => p.waitForSelector("details")));
   await host.screenshot({ path: "/tmp/final.png", fullPage: true });
   await host.click("#back");

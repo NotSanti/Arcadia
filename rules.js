@@ -1,4 +1,5 @@
 import { genres, deck } from "./topics";
+export const MIN_PLAYERS = 2;
 export const defaults = {
   genres: [...genres],
   custom: false,
@@ -96,7 +97,7 @@ function checkReady(s, now) {
 export function start(s, now = Date.now()) {
   if (
     !["lobby", "final"].includes(s.phase) ||
-    s.players.length < 3 ||
+    s.players.length < MIN_PLAYERS ||
     s.players.some((p) => !p.online) ||
     poolSize(s.cfg) < roundCount(s)
   )
@@ -153,9 +154,9 @@ export function drop(s, id, now = Date.now()) {
   );
   s.locked = s.locked.filter((v) => v !== id);
   if (["final", "lobby"].includes(s.phase)) return true;
-  if (s.players.length < 3) {
+  if (s.players.length < MIN_PLAYERS) {
     reset(s);
-    s.notice = "Match stopped. At least three players are needed.";
+    s.notice = "Match stopped. At least two players are needed.";
     return true;
   }
   if (s.phase === "prepare") return checkReady(s, now);
