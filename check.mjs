@@ -61,21 +61,46 @@ try {
 
   await Promise.all(
     pages.map(async (p, index) => {
+      await p.waitForSelector("#clue input");
+      assert.equal(await p.locator(".instrument").count(), 1);
+      assert.equal(await p.locator('[aria-label="Clue 2"]').count(), 0);
+      const deadline = await p.getAttribute("#clock", "data-until");
+      const genre = await p.innerText(".task h2");
+      await p.click("#refresh");
+      await p.waitForSelector("#refresh:disabled");
+      assert.notEqual(await p.innerText(".task h2"), genre);
+      assert.equal(await p.getAttribute("#clock", "data-until"), deadline);
       await p.fill('[aria-label="Clue 1"]', "A treasure map " + index);
-      await p.fill('[aria-label="Clue 2"]', "A blue potion " + index);
     }),
   );
-  await host.screenshot({ path: "/tmp/prep.png", fullPage: true });
+  await host.screenshot({ path: "/tmp/first.png", fullPage: true });
   await pages[1].reload();
   await pages[1].waitForSelector("#clue input");
   assert.equal(await pages[1].inputValue("#clue input"), "A treasure map 1");
-  await Promise.all(pages.map((p) => p.click("#clue button")));
+  assert(await pages[1].isDisabled("#refresh"));
+  for (const [i, p] of pages.entries()) {
+    await p.click("#clue .primary");
+    await p.waitForSelector('[aria-label="Clue 2"]');
+    assert(await p.isEnabled("#refresh"));
+    assert.equal(await p.inputValue("#clue input"), "");
+    if (!i)
+      assert.equal(
+        await pages[1].inputValue("#clue input"),
+        "A treasure map 1",
+      );
+    if (i === 1)
+      await p.screenshot({ path: "/tmp/second.png", fullPage: true });
+    await p.click("#refresh");
+    await p.waitForSelector("#refresh:disabled");
+    await p.fill("#clue input", "A blue potion " + i);
+    await p.click("#clue .primary");
+  }
   const givers = new Set();
   for (let i = 0; i < count * 2; i++) {
     await Promise.all(
       pages.map((p) =>
         p.waitForFunction((n) => {
-          const s = JSON.parse(sessionStorage.trailV2).state;
+          const s = JSON.parse(sessionStorage.trailV3).state;
           return s.phase === "guess" && s.history.length === n;
         }, i),
       ),
@@ -97,7 +122,7 @@ try {
         assert.equal(await p.locator(".target").count(), 0);
         assert.equal(
           await p.evaluate(
-            () => JSON.parse(sessionStorage.trailV2).secret.value,
+            () => JSON.parse(sessionStorage.trailV3).secret.value,
           ),
           undefined,
         );

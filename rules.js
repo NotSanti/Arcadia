@@ -73,8 +73,38 @@ function phase(s, name, seconds = 0, now = Date.now()) {
 export function assignments(s, id) {
   return s.jobs.filter((j) => j.id === id);
 }
+
+const WRITE_MS = 240_000;
+export function activeTask(s, id) {
+  return s.jobs.find((j) => j.id === id && !j.clue && !j.expired);
+}
 export function ready(s, id) {
-  return assignments(s, id).every((j) => j.clue);
+  return !activeTask(s, id);
+}
+const pairKey = (a, b) =>
+  JSON.stringify([a.toLowerCase(), b.toLowerCase()].sort());
+function refresh(s, j) {
+  const used = new Set([
+    ...s.discarded,
+    ...s.jobs.map((t) => pairKey(t.left, t.right)),
+  ]);
+  function options(cfg) {
+    return deck(cfg)
+      .filter(([g]) => g !== j.genre)
+      .map(([g, pairs]) => [
+        g,
+        pairs.filter(([l, r]) => !used.has(pairKey(l, r))),
+      ])
+      .filter(([, pairs]) => pairs.length);
+  }
+  let choices = options(s.cfg);
+  if (!choices.length) choices = options(defaults);
+  if (!choices.length) return false;
+  const [genre, pairs] = choices[pick(choices)],
+    [left, right] = pairs[pick(pairs)];
+  s.discarded.push(pairKey(j.left, j.right));
+  Object.assign(j, { genre, left, right, refreshed: true });
+  return true;
 }
 function beginTurn(s, now) {
   if (!s.jobs.length) return phase(s, "final");
@@ -88,10 +118,25 @@ function beginTurn(s, now) {
     locked: [],
     notice: "",
   });
+  if (s.jobs[0].expired) {
+    s.history.push({
+      genre,
+      left,
+      right,
+      clue: "Time ran out",
+      giver: s.players.find((p) => p.id === giver(s)).name,
+      results: [],
+      expired: true,
+    });
+    return phase(s, "scores");
+  }
   return phase(s, "guess", 240, now);
 }
 function checkReady(s, now) {
-  if (s.jobs.every((j) => j.clue)) return beginTurn(s, now);
+  const active = s.players.map((p) => activeTask(s, p.id)).filter(Boolean);
+  if (!active.length) return beginTurn(s, now);
+  for (const job of active) job.until ??= now + WRITE_MS;
+  s.deadline = Math.min(...active.map((j) => j.until));
   return true;
 }
 export function start(s, now = Date.now()) {
@@ -129,7 +174,9 @@ export function start(s, now = Date.now()) {
   s.turn++;
   s.match = s.turn;
   s.notice = "";
-  return phase(s, "prepare");
+  s.discarded = [];
+  phase(s, "prepare");
+  return checkReady(s, now);
 }
 export function reset(s) {
   Object.assign(s, {
@@ -193,6 +240,12 @@ function resolve(s, privateData, now) {
 export function tick(s, data, now = Date.now()) {
   if (!s.deadline || s.deadline > now) return false;
   switch (s.phase) {
+    case "prepare":
+      for (const p of s.players) {
+        const j = activeTask(s, p.id);
+        if (j && j.until <= now) j.expired = true;
+      }
+      return checkReady(s, now);
     case "guess":
       return phase(s, "collect", 6, now);
     case "collect":
@@ -210,24 +263,22 @@ export function act(s, id, msg, data, now = Date.now()) {
     !s.players.some((p) => p.id === id && p.online)
   )
     return false;
+  if (s.phase === "prepare") {
+    const j = activeTask(s, id);
+    if (!j || j.slot !== msg.slot || !!j.refreshed !== msg.refreshed)
+      return false;
+    if (j.until <= now) return tick(s, data, now);
+    if (msg.type === "refresh" && !j.refreshed) return refresh(s, j);
+    if (msg.type !== "clue" || !clean(msg.value, 80)) return false;
+    j.clue = clean(msg.value, 80);
+    return checkReady(s, now);
+  }
   if (s.deadline && s.deadline <= now) return tick(s, data, now);
   const { type, value } = msg,
     host = id === s.host;
   if (type === "start" && host) return start(s, now);
   if (type === "lobby" && host && s.phase === "final") return reset(s);
 
-  if (
-    type === "clues" &&
-    s.phase === "prepare" &&
-    !ready(s, id) &&
-    Array.isArray(value) &&
-    value.length === 2
-  ) {
-    const clues = [clean(value[0], 80), clean(value[1], 80)];
-    if (!clues.every(Boolean)) return false;
-    assignments(s, id).forEach((job) => (job.clue = clues[job.slot]));
-    return checkReady(s, now);
-  }
   if (
     type === "lock" &&
     s.phase === "guess" &&

@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   points,
+  activeTask,
   lobby,
   act,
   tick,
@@ -38,24 +39,66 @@ it("rejects empty and exhausted packs", () => {
   ];
   expect(start(s)).toBe(false);
 });
+
+function write(s, id, slot, value, now = 0, refreshed = false, type = "clue") {
+  return act(
+    s,
+    id,
+    { turn: s.turn, phase: "prepare", type, slot, value, refreshed },
+    {},
+    now,
+  );
+}
 function prepare(s) {
   start(s, 0);
-  for (const p of s.players)
-    send(s, p.id, "clues", [p.id + " first", p.id + " second"], {}, 0);
+  for (const p of s.players) {
+    write(s, p.id, 0, p.id + " first");
+    write(s, p.id, 1, p.id + " second");
+  }
 }
-it("waits for exactly two clues per person and rejects duplicates", () => {
+it("gives each player independent sequential windows and rejects stale submissions", () => {
   const s = setup();
   start(s, 0);
-  expect(s.jobs.length).toBe(6);
-  expect(send(s, "b", "clues", ["a", " "])).toBe(false);
-  expect(send(s, "a", "clues", ["a", "b"])).toBe(true);
-  expect(send(s, "a", "clues", ["c", "d"])).toBe(false);
-  send(s, "b", "clues", ["c", "d"]);
+  expect(s.deadline).toBe(240000);
+  expect(write(s, "a", 1, "early")).toBe(false);
+  expect(write(s, "a", 0, "  ")).toBe(false);
+  expect(write(s, "a", 0, "first", 1000)).toBe(true);
+  expect(write(s, "a", 0, "retry", 1100)).toBe(false);
+  expect(activeTask(s, "a").until).toBe(241000);
+  expect(activeTask(s, "b").until).toBe(240000);
+  write(s, "a", 1, "second", 2000);
   expect(s.phase).toBe("prepare");
-  expect(s.deadline).toBe(0);
-  send(s, "c", "clues", ["e", "f"]);
-  expect(s.phase).toBe("guess");
-  expect(s.deadline).toBe(244000);
+  expect(activeTask(s, "a")).toBeUndefined();
+});
+it("allows one different genre per slot, preserves the timer and avoids repeats", () => {
+  const s = setup();
+  s.cfg.genres = ["Gaming"];
+  start(s, 0);
+  const used = new Set(s.jobs.map((j) => j.left + "|" + j.right));
+  for (const slot of [0, 1]) {
+    const j = activeTask(s, "a"),
+      deadline = j.until;
+    expect(write(s, "a", slot, null, 3000, false, "refresh")).toBe(true);
+    expect(j.genre).not.toBe("Gaming");
+    expect(j.until).toBe(deadline);
+    expect(used.has(j.left + "|" + j.right)).toBe(false);
+    used.add(j.left + "|" + j.right);
+    expect(write(s, "a", slot, null, 3100, true, "refresh")).toBe(false);
+    expect(write(s, "a", slot, "old", 3200)).toBe(false);
+    expect(write(s, "a", slot, "new", 3300, true)).toBe(true);
+  }
+});
+it("skips expired clues without blocking other players", () => {
+  const s = setup();
+  start(s, 0);
+  write(s, "a", 0, "first", 30000);
+  tick(s, {}, 240000);
+  expect(activeTask(s, "a").until).toBe(270000);
+  expect(activeTask(s, "b").until).toBe(480000);
+  tick(s, {}, 270000);
+  tick(s, {}, 480000);
+  expect(s.jobs.filter((j) => j.expired).length).toBe(5);
+  expect(["guess", "scores"]).toContain(s.phase);
 });
 it("keeps secrets out of public snapshots and resolves one time per turn", () => {
   const s = setup();

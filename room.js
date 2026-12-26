@@ -1,5 +1,5 @@
 import Peer from "peerjs";
-import { act, lobby, tick, drop, giver, clean } from "./rules";
+import { activeTask, act, lobby, tick, drop, giver, clean } from "./rules";
 const colors = [
   "#70f7cd",
   "#ff9bb5",
@@ -30,7 +30,7 @@ async function identify(token) {
   ).join("");
 }
 export function room({ code, name, avatar, create, resume }, render, status) {
-  const saved = resume ? JSON.parse(sessionStorage.trailV2 || "null") : null;
+  const saved = resume ? JSON.parse(sessionStorage.trailV3 || "null") : null;
   const token = saved?.token || crypto.randomUUID();
   let state = saved?.state,
     me,
@@ -45,7 +45,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     lastContact = Date.now(),
     pending;
   const links = new Map();
-  const address = "arcadia-prism-v2-" + code;
+  const address = "arcadia-prism-v3-" + code;
   const person = (id, name, avatar) => ({
     id,
     name,
@@ -57,7 +57,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     if (c?.open) c.send(m);
   };
   const save = () =>
-    (sessionStorage.trailV2 = JSON.stringify({ token, state, secret }));
+    (sessionStorage.trailV3 = JSON.stringify({ token, state, secret }));
   function paint() {
     if (!state || stopped) return;
 
@@ -70,6 +70,18 @@ export function room({ code, name, avatar, create, resume }, render, status) {
         drafts: ["", ""],
       };
     }
+    const job = state.phase === "prepare" ? activeTask(state, me) : null;
+    if (job?.refreshed && !secret.rerolled?.[job.slot]) {
+      secret.rerolled ??= [];
+      secret.rerolled[job.slot] = true;
+      secret.targets[job.slot] = Math.floor(Math.random() * 101);
+      secret.drafts[job.slot] = "";
+    }
+    if (
+      pending?.phase === "prepare" &&
+      (job?.slot !== pending.slot || !!job.refreshed !== pending.refreshed)
+    )
+      pending = null;
     if (secret.turn !== state.turn) {
       secret.turn = state.turn;
       delete secret.value;
@@ -113,10 +125,16 @@ export function room({ code, name, avatar, create, resume }, render, status) {
       save();
     }
     const m = { type, value, phase: state.phase, turn: state.turn };
+    if (state.phase === "prepare") {
+      const job = activeTask(state, me);
+      if (!job || pending) return;
+      m.slot = job.slot;
+      m.refreshed = !!job.refreshed;
+    }
     if (leader) {
       if (act(state, me, m, disclosures)) publish();
     } else {
-      if (type === "lock" || type === "clues") pending = m;
+      if (type === "lock" || type === "clue" || type === "refresh") pending = m;
       send(upstream, m);
     }
   }
@@ -200,7 +218,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     clearInterval(loop);
     clearTimeout(retry);
     peer?.destroy();
-    if (clear) sessionStorage.removeItem("trailV2");
+    if (clear) sessionStorage.removeItem("trailV3");
   }
   function fail(msg) {
     stop();

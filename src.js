@@ -13,6 +13,7 @@ import {
   Copy,
   Check,
   ArrowRight,
+  RefreshCw,
   LayoutGrid,
 } from "lucide";
 const icons = () =>
@@ -28,6 +29,7 @@ const icons = () =>
       Copy,
       Check,
       ArrowRight,
+      RefreshCw,
       LayoutGrid,
     },
   });
@@ -39,7 +41,7 @@ import {
   MIN_PLAYERS,
   roundCount,
   poolSize,
-  assignments,
+  activeTask,
   ready,
   giver,
   rankings,
@@ -130,7 +132,7 @@ function library() {
 function details() {
   modal(
     "Prism Trail",
-    `<div class="cover">${art()}</div><p>${MIN_PLAYERS}–12 players · Individual scores</p><ol><li>Everyone writes two clues before play starts. Aim for the teal center of each private dial.</li><li>Turn the dial for each friend’s clue. You have four minutes or until everyone locks in.</li><li>Earn up to four points for closeness. Highest total after two rotations wins. Average distance breaks ties.</li></ol><button class="primary" id="start">Host lobby</button><button id="enter">Join with code</button>`,
+    `<div class="cover">${art()}</div><p>${MIN_PLAYERS}–12 players · Individual scores</p><ol><li>Write two clues, one at a time. You have four minutes and one genre refresh per clue. Aim for the teal center of each private dial.</li><li>Turn the dial for each friend’s clue. You have four minutes or until everyone locks in.</li><li>Earn up to four points for closeness. Highest total after two rotations wins. Average distance breaks ties.</li></ol><button class="primary" id="start">Host lobby</button><button id="enter">Join with code</button>`,
   );
   $("#start").onclick = () => identity("host");
   $("#enter").onclick = () => identity("join");
@@ -205,8 +207,14 @@ function clock() {
   if (el) {
     const t = Math.max(
       0,
-      Math.ceil((roomState.deadline - Date.now() - offset) / 1000),
+      Math.ceil(
+        ((Number(el.dataset.until) || roomState.deadline) -
+          Date.now() -
+          offset) /
+          1000,
+      ),
     );
+    el.classList.toggle("urgent", t <= 30);
     el.textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
 }
@@ -263,7 +271,7 @@ function setup(s, me, host) {
           : "";
   return `${invite(s)}<div class="split"><h2>Players · ${s.players.length}/12</h2></div>${roster(s, me)}
  <div class="settings"><div class="split"><h2>Match settings</h2>${host ? '<button id="edit">Edit</button>' : ""}</div><p>${summary(cfg)}</p>
- <p>2 clues each · ${n} rounds</p><small>Up to 4 min per guess · ${size} topics</small></div>
+ <p>2 clues each · ${n} rounds</p><small>4 min per clue and per guess · ${size} topics</small></div>
  <p role="status">${issue || (!host ? "Waiting for the host to start." : "")}</p>
  ${host ? `<button id="begin" class="primary wide" ${issue ? "disabled" : ""}>Start game</button>` : ""}`;
 }
@@ -344,18 +352,24 @@ function instrument(topic, options) {
 function prep(s, me, secret) {
   const count = s.players.filter((p) => ready(s, p.id)).length;
   const progress = `<small id="progress">${count} of ${s.players.length} ready</small>`;
-  if (ready(s, me))
-    return `<div class="headline"><small>Prism Trail</small><h1>Clues locked in</h1><p>Guessing starts when everyone is ready.</p>${progress}</div>${roster(s, me)}`;
-  return `<div class="split meta"><b>Your two clues</b>${progress}</div>
- <p>Only you see these targets. Write a clue for the teal center of each dial.</p>
- <form id="clue">${assignments(s, me)
-   .map(
-     (j) => `<div class="task"><h2>${j.slot + 1} · ${esc(j.genre)}</h2>
- ${instrument(j, { target: secret.targets[j.slot], level: s.cfg.level })}
- <input aria-label="Clue ${j.slot + 1}" name="hint" required maxlength="80" autocomplete="off" pattern=".*\\S.*" placeholder="Write clue ${j.slot + 1}" value="${esc(secret.drafts[j.slot])}"></div>`,
-   )
-   .join("")}
- <button class="primary wide">Submit both clues</button></form>`;
+
+  const j = activeTask(s, me);
+  if (!j) {
+    const written = s.jobs.filter((j) => j.id === me && j.clue).length;
+    return `<div class="headline"><small>Prism Trail</small><h1>${written === 2 ? "Clues locked in" : "Time’s up"}</h1><p>${written < 2 ? "Unsubmitted clues will be skipped. " : ""}Waiting for the other players.</p>${progress}</div>${roster(s, me)}`;
+  }
+  const firstMissed =
+    j.slot === 1 && s.jobs.some((t) => t.id === me && t.expired);
+  return `<div class="split meta"><small>Clue ${j.slot + 1} of 2</small><b id="clock" role="timer" aria-label="Writing time left" data-until="${j.until}"></b></div>
+  ${firstMissed ? "<p>Time ran out on your first clue.</p>" : ""}
+  <form id="clue"><div class="task">
+  <div class="split"><h2>${esc(j.genre)}</h2><button id="refresh" type="button" ${j.refreshed ? "disabled" : ""}>${icon("refresh-cw")}${j.refreshed ? "Refresh used" : "Refresh"}</button></div>
+  ${instrument(j, { target: secret.targets[j.slot], level: s.cfg.level })}
+  <label>Write a clue for the teal target
+  <input aria-label="Clue ${j.slot + 1}" name="hint" required maxlength="80" autocomplete="off" pattern=".*\\S.*" placeholder="Your clue" value="${esc(secret.drafts[j.slot])}"></label>
+  <button class="primary wide">${j.slot === 0 ? "Submit & continue" : "Submit & finish"}</button></div></form>
+  <small class="refreshNote">${j.refreshed ? "Your new spectrum is set." : "Refresh once to switch genres. The timer keeps running."}</small>
+  ${progress}`;
 }
 function resultRows(r) {
   let index = 0;
@@ -367,7 +381,7 @@ function scoreboard(s, me, host, final) {
     wins = list.filter((x) => x.total === first.total && x.avg === first.avg);
   const last = s.history.at(-1);
   return `<div class="headline"><small>${final ? "Final results" : "Round " + s.history.length + " of " + (s.history.length + s.order.length - 1)}</small><h1>${final ? wins.map((x) => esc(x.name)).join(" & ") + (wins.length === 1 ? " wins!" : " tie!") : "Standings"}</h1></div>
- <ol class="people scores">${list
+ ${!final && last.expired ? "<p>No clue submitted. This round was skipped.</p>" : ""}<ol class="people scores">${list
    .map((p, i) => {
      const pts = last.results.find((x) => x.id === p.id)?.pts;
      return `<li style="--n:${i}"><strong>${list.findIndex((x) => x.total === p.total && x.avg === p.avg) + 1}</strong>${pill(p)}<div>${esc(p.name)}${p.id === me ? " (you)" : ""}<small>${p.perfect} perfect</small></div><b>${!final && pts != null ? `<small>+${pts}</small>` : ""}${p.total} pts</b></li>`;
@@ -409,7 +423,9 @@ function on(id, fn) {
 function renderRoom(s, me, secret, host, skew) {
   roomState = s;
   offset = skew;
-  const key = s.phase + s.turn;
+  const task = s.phase === "prepare" ? activeTask(s, me) : null;
+  const key =
+    s.phase + s.turn + (task ? ":" + task.slot + ":" + !!task.refreshed : "");
   const same = key === viewKey;
 
   if (same && $("#clue") && !ready(s, me)) {
@@ -469,16 +485,12 @@ function renderRoom(s, me, secret, host, skew) {
   on("#back", () => session.command("lobby"));
 
   if ($("#clue")) {
-    const inputs = [...document.querySelectorAll("#clue input")];
-    inputs.forEach(
-      (input, i) => (input.oninput = () => session.draft(i, input.value)),
-    );
+    const input = $("#clue input");
+    input.oninput = () => session.draft(task.slot, input.value);
+    on("#refresh", () => session.command("refresh"));
     $("#clue").onsubmit = (e) => {
       e.preventDefault();
-      session.command(
-        "clues",
-        inputs.map((input) => input.value),
-      );
+      session.command("clue", input.value);
     };
   }
   if ($("#slider")) {
@@ -496,7 +508,7 @@ window.addEventListener("pageshow", (e) => {
 library();
 const code = new URLSearchParams(location.search).get("room")?.toUpperCase();
 if (code && /^[A-Z0-9]{6}$/.test(code)) {
-  if (JSON.parse(sessionStorage.trailV2 || "null")?.state?.code === code)
+  if (JSON.parse(sessionStorage.trailV3 || "null")?.state?.code === code)
     openRoom(code, false, true);
   else identity("join", code);
 }

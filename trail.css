@@ -347,26 +347,49 @@ textarea {
   content: "On";
   color: var(--mint);
 }
+
 .task h2 {
-  font-size: 15px;
-  color: var(--mint);
+  font-size: 21px;
   margin: 0;
+  letter-spacing: -0.03em;
 }
 .task {
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 .task .instrument {
-  max-width: 226px;
+  max-width: 360px;
+  margin-top: 12px;
 }
-.task .ends {
-  margin: -17px auto 6px;
-}
-.task .ends b {
-  font-size: 14px;
+.task label {
+  font-size: 15px;
 }
 .task input {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+}
+#clock.urgent {
+  color: #ffb68f;
+}
+#refresh {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--mint);
+  flex: none;
+  gap: 6px;
+}
+#refresh svg {
+  width: 16px;
+}
+.trail .refreshNote,
+.trail #progress {
+  margin-top: 10px;
+  text-align: center;
+  line-height: 1.5;
+}
+@media (max-width: 380px) {
+  .task h2 {
+    font-size: 17px;
+  }
 }
 .scores li {
   animation: arrive 0.4s var(--ease) backwards;
