@@ -22,6 +22,18 @@ try {
     pages.push(p);
     p.on("pageerror", (e) => console.log("error", e.message));
     p.setDefaultTimeout(21000);
+    await p.addInitScript(() => {
+      window.pulses = [];
+      window.clickCount = 0;
+      Object.defineProperty(navigator, "vibrate", {
+        value: (ms) => window.pulses.push(ms),
+      });
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.clickCount++;
+        return start.apply(this, args);
+      };
+    });
     await p.goto(link);
     if (!index) await p.click("#host");
     await p.fill("[name=player]", ["Alex", "Bea", "Kit"][index]);
@@ -45,48 +57,84 @@ try {
   assert.equal(await host.locator(".people li").count(), 3);
   await host.screenshot({ path: "/tmp/lobby.png", fullPage: true });
   await host.click("#begin");
+
+  await Promise.all(
+    pages.map(async (p, index) => {
+      await p.fill('[aria-label="Clue 1"]', "A treasure map " + index);
+      await p.fill('[aria-label="Clue 2"]', "A blue potion " + index);
+    }),
+  );
+  await host.screenshot({ path: "/tmp/prep.png", fullPage: true });
+  await pages[1].reload();
+  await pages[1].waitForSelector("#clue input");
+  assert.equal(await pages[1].inputValue("#clue input"), "A treasure map 1");
+  await Promise.all(pages.map((p) => p.click("#clue button")));
   const givers = new Set();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     await Promise.all(
       pages.map((p) =>
-        p.waitForSelector("#clue input,.headline", { state: "attached" }),
-      ),
-    );
-    await host.waitForFunction(
-      () => JSON.parse(sessionStorage.trail).state.phase === "clue",
-    );
-    await Promise.all(
-      pages.map((p) =>
-        p.waitForFunction(
-          () => JSON.parse(sessionStorage.trail).state.phase === "clue",
-        ),
+        p.waitForFunction((n) => {
+          const s = JSON.parse(sessionStorage.trailV2).state;
+          return s.phase === "guess" && s.history.length === n;
+        }, i),
       ),
     );
     const giver =
       pages[
         (
-          await Promise.all(pages.map((p) => p.locator("#clue input").count()))
-        ).indexOf(1)
+          await Promise.all(pages.map((p) => p.locator("#slider").count()))
+        ).indexOf(0)
       ];
     givers.add(giver);
     const others = pages.filter((p) => p !== giver);
-    await giver.fill("#clue input", "A treasure map");
-    await giver.click("#clue button");
+
     await others[0].waitForSelector("#slider");
-    await others[0].screenshot({ path: "/tmp/guess.png", fullPage: true });
+    if (!i)
+      await others[0].screenshot({ path: "/tmp/guess.png", fullPage: true });
     await Promise.all(
       others.map(async (p) => {
         assert.equal(await p.locator(".target").count(), 0);
         assert.equal(
-          await p.evaluate(() => JSON.parse(sessionStorage.trail).secret.value),
+          await p.evaluate(
+            () => JSON.parse(sessionStorage.trailV2).secret.value,
+          ),
           undefined,
         );
+        const box = await p.locator("#slider").boundingBox();
+        await p.mouse.click(box.x + box.width * 0.75, box.y + box.width * 0.25);
+        assert.equal(await p.getAttribute("#slider", "aria-valuenow"), "75");
         await p.press("#slider", "ArrowRight");
+        assert.equal(await p.getAttribute("#slider", "aria-valuenow"), "76");
+        if (i === 0 && p === others[0]) {
+          const [pulses, clicks] = await p.evaluate(() => [
+            window.pulses.length,
+            window.clickCount,
+          ]);
+          assert(pulses > 0 && clicks > 0);
+          await p.click("#clicks");
+          await p.click("#pulses");
+          await p.press("#slider", "ArrowLeft");
+          assert.deepEqual(
+            await p.evaluate(() => [window.pulses.length, window.clickCount]),
+            [pulses, clicks],
+          );
+        }
         await p.click("#lock");
       }),
     );
-    await host.waitForSelector(".target");
-    await host.screenshot({ path: "/tmp/result.png", fullPage: true });
+    await host.waitForSelector(".pinmark");
+    if (!i) {
+      await host.waitForFunction(() =>
+        [...document.querySelectorAll(".pinmark,.target")].every(
+          (el) => getComputedStyle(el).opacity === "1",
+        ),
+      );
+      await host.screenshot({
+        animations: "disabled",
+        path: "/tmp/result.png",
+        fullPage: true,
+      });
+    }
     await host.click("#next");
     console.log("round", i + 1);
   }

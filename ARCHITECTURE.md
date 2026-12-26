@@ -2,11 +2,11 @@
 
 ## Interaction plan
 
-Replace the six sample entries with a single playable cartridge. Keep Arcadia's existing Vite shell, profile, mint primary actions, glass sheets, pixel-art dusk scenes, invitation codes and Vercel domain. A luminous trail between two peaks becomes a horizontal spectrum in play. Use a native keyboard/touch range, numerical position, initials, text statuses and scores alongside color. Respect reduced motion.
+Replace the six sample entries with a single playable cartridge. Keep Arcadia's existing Vite shell, profile, mint primary actions, glass sheets, pixel-art dusk scenes, invitation codes and Vercel domain. Use a stepped semicircular SVG dial with pointer capture, keyboard slider semantics and a synthesized mechanical click. Trigger vibration when the browser supports it. Respect reduced motion.
 
 ## State and fairness
 
-Lobby → introduction → clue → guessing → reveal → standings → next introduction or final results. Freeze the roster and settings at start. Rotate from a random first seat, once per seat per rotation. Draw a genre uniformly among nonempty packs and remove the drawn pair. Reject games longer than the unique pool. Resolve deadlines before accepting input. Exclude the giver from scoring, charge a missing guess 100 distance and zero points, break ties on cumulative distance over equal opportunities, and keep joint winners. A missed clue voids the turn and requires a replacement. Score a round once and derive standings from immutable results.
+Lobby → parallel clue writing → guessing → collection → reveal → standings → next guess or final results. Freeze the roster and settings at start. Rotate from a random first seat, once per seat per rotation. Draw a genre uniformly among nonempty packs and remove the drawn pair. Reject games longer than the unique pool. Resolve deadlines before accepting input. Exclude the giver from scoring, charge a missing guess 100 distance and zero points, break ties on cumulative distance over equal opportunities, and keep joint winners. Everyone submits two clues upfront. The two private targets and drafts persist locally across reloads. Each guess phase ends after four minutes or all eligible locks. Score a round once and derive standings from immutable results.
 
 ## Trust boundary
 

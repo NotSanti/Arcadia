@@ -279,153 +279,94 @@ textarea {
 #clock {
   font-variant-numeric: tabular-nums;
 }
-.spectrum {
-  padding: 20px 12px;
-  background: #0b1226;
-  border-radius: 18px;
-  margin: 20px 0;
+
+.instrument {
+  max-width: 430px;
+  margin: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.instrument svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+#slider {
+  touch-action: none;
+  cursor: grab;
+}
+#slider:active {
+  cursor: grabbing;
 }
 .ends {
+  margin: -22px auto 20px;
+  max-width: 420px;
   align-items: start;
 }
 .ends b {
-  max-width: 46%;
+  width: 38%;
   font-size: 15px;
-}
-.ends b:first-child {
-  color: #81ddff;
+  color: #b4e3ff;
 }
 .ends b:last-child {
-  color: #ffad99;
   text-align: right;
+  color: #ffbf99;
 }
-.scale {
-  position: relative;
-  margin: 56px 8px calc(12px + var(--lift));
-  height: 20px;
-  border-radius: 10px;
-  background: linear-gradient(
-    90deg,
-    #61d9ff,
-    #8183fe,
-    #de73f2,
-    #ff7888,
-    #ffba66
-  );
-}
-.zones {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.zones div {
-  position: absolute;
-  left: var(--target);
-  height: 100%;
-  background: #fff6;
-  border-inline: 2px solid #fff9;
-  transform: translateX(-50%);
-  animation: spread calc(0.6s * var(--speed)) var(--ease);
-}
-@keyframes spread {
-  from {
-    width: 0;
-  }
-}
+.pinmark,
 .target {
-  position: absolute;
-  left: var(--target);
-  transform: translate(-50%, -100%);
-  top: -9px;
-  color: #071d2c;
-  background: #fbffde;
-  padding: 5px 8px;
-  border-radius: 9px;
-  animation: pop calc(0.4s * var(--speed)) var(--ease);
+  animation: unveil calc(0.4s * var(--speed)) var(--ease) backwards;
 }
-.target:after {
-  content: "";
-  position: absolute;
-  width: 4px;
-  left: calc(50% - 2px);
-  height: 39px;
-  background: #fff;
-  top: 100%;
+.pinmark {
+  animation-delay: calc((0.25s + var(--n) * 0.065s) * var(--speed));
 }
-.mark {
-  position: absolute;
-  top: calc(26px + var(--n) * 15px);
-  background: var(--who);
-  color: #08122a;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  font: 700 12px system-ui;
-  animation: pop 0.45s var(--ease) both;
-  animation-delay: calc((0.35s + var(--n) * 0.08s) * var(--speed));
-}
-.mark:before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  height: calc(15px + var(--n) * 15px);
-  background: var(--who);
-  width: 2px;
-}
-@keyframes pop {
+@keyframes unveil {
   from {
-    opacity: 0;
-    scale: 0.55;
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
   }
 }
-#slider {
-  position: absolute;
-  inset: -14px -14px;
-  width: calc(100% + 28px);
-  height: 48px;
-  background: none;
-  padding: 0;
-  border: 0;
-  margin: 0;
-  appearance: none;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-#slider::-webkit-slider-thumb {
-  appearance: none;
-  background: #11263c;
-  border: 5px solid #fff;
-  width: 28px;
-  height: 34px;
-  border-radius: 10px;
-  box-shadow: 0 4px 8px #0006;
-}
-#slider::-moz-range-thumb {
-  background: #11263c;
-  border: 5px solid white;
-  width: 18px;
-  height: 24px;
-  border-radius: 10px;
-}
-.adjust {
+.feedback {
+  display: flex;
+  gap: 8px;
   justify-content: center;
-  margin-top: 8px;
 }
-.adjust button {
-  font-size: 23px;
-  padding: 0;
-  width: 48px;
+.feedback button {
+  font-size: 13px;
+  padding: 0 13px;
+  min-height: 44px;
+  background: none;
+  color: var(--muted);
 }
-output {
-  font-size: 28px;
-  font-weight: 700;
-  width: 72px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.feedback button:after {
+  content: "Off";
+}
+.feedback button[aria-pressed="true"]:after {
+  content: "On";
+  color: var(--mint);
+}
+.task h2 {
+  font-size: 15px;
+  color: var(--mint);
+  margin: 0;
+}
+.task {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.task .instrument {
+  max-width: 226px;
+}
+.task .ends {
+  margin: -17px auto 6px;
+}
+.task .ends b {
+  font-size: 14px;
+}
+.task input {
+  margin-bottom: 10px;
 }
 .scores li {
   animation: arrive 0.4s var(--ease) backwards;

@@ -3,10 +3,6 @@ export const defaults = {
   genres: [...genres],
   custom: false,
   pairs: [],
-  cycles: 1,
-  clue: 45,
-  guess: 30,
-  timed: true,
   level: "Classic",
   speed: 1,
 };
@@ -27,7 +23,7 @@ export const clean = (s, n) =>
     : "";
 export const poolSize = (cfg) =>
   deck(cfg).reduce((n, [, a]) => n + a.length, 0);
-export const roundCount = (s) => s.cfg.cycles * s.players.length;
+export const roundCount = (s) => 2 * s.players.length;
 export const giver = (s) => s.order?.[0];
 export const guessers = (s) => s.players.filter((p) => p.id !== giver(s));
 export const round = (s) => s.history.length + 1;
@@ -37,6 +33,7 @@ export function lobby(code, player) {
     players: [player],
     host: player.id,
     phase: "lobby",
+    jobs: [],
     cfg: structuredClone(defaults),
     history: [],
     turn: 0,
@@ -71,31 +68,30 @@ function phase(s, name, seconds = 0, now = Date.now()) {
   s.deadline = seconds ? now + seconds * 1000 : 0;
   return true;
 }
-function draw(s, now) {
-  if (!s.order.length) return phase(s, "final");
-  if (!s.pool.length)
-    s.pool = deck(s.cfg)
-      .map(([g, ps]) => [
-        g,
-        ps.filter(
-          ([a, b]) => !s.history.some((r) => r.left === a && r.right === b),
-        ),
-      ])
-      .filter(([, ps]) => ps.length);
-  const i = pick(s.pool),
-    [genre, pairs] = s.pool[i],
-    [left, right] = pairs.splice(pick(pairs), 1)[0];
-  if (!pairs.length) s.pool.splice(i, 1);
+
+export function assignments(s, id) {
+  return s.jobs.filter((j) => j.id === id);
+}
+export function ready(s, id) {
+  return assignments(s, id).every((j) => j.clue);
+}
+function beginTurn(s, now) {
+  if (!s.jobs.length) return phase(s, "final");
+  const { genre, left, right, clue } = s.jobs[0];
   Object.assign(s, {
     turn: s.turn + 1,
     genre,
     left,
     right,
-    clue: "",
+    clue,
     locked: [],
     notice: "",
   });
-  return phase(s, "intro", 3, now);
+  return phase(s, "guess", 240, now);
+}
+function checkReady(s, now) {
+  if (s.jobs.every((j) => j.clue)) return beginTurn(s, now);
+  return true;
 }
 export function start(s, now = Date.now()) {
   if (
@@ -112,19 +108,33 @@ export function start(s, now = Date.now()) {
     (_, n) => ids[(n + i) % ids.length],
   );
   s.history = [];
-  s.pool = deck(s.cfg);
-  return draw(s, now);
-}
-function retry(s, now) {
-  draw(s, now);
-  s.notice = "No target or clue received. Same giver, fresh turn.";
-  return true;
+
+  const pool = deck(s.cfg);
+  s.jobs = s.order.map((id, n) => {
+    const i = pick(pool),
+      [genre, pairs] = pool[i];
+    const [left, right] = pairs.splice(pick(pairs), 1)[0];
+    if (!pairs.length) pool.splice(i, 1);
+    return {
+      id,
+      genre,
+      left,
+      right,
+      slot: Math.floor(n / ids.length),
+      clue: "",
+    };
+  });
+  s.locked = [];
+  s.turn++;
+  s.match = s.turn;
+  s.notice = "";
+  return phase(s, "prepare");
 }
 export function reset(s) {
   Object.assign(s, {
     order: [],
     history: [],
-    pool: [],
+    jobs: [],
     locked: [],
     turn: s.turn + 1,
     notice: "",
@@ -137,6 +147,10 @@ export function drop(s, id, now = Date.now()) {
   s.order = s.order.filter(
     (v, i) => v !== id || (i === 0 && ["reveal", "scores"].includes(s.phase)),
   );
+  s.jobs = s.jobs.filter(
+    (j, i) =>
+      j.id !== id || (i === 0 && ["reveal", "scores"].includes(s.phase)),
+  );
   s.locked = s.locked.filter((v) => v !== id);
   if (["final", "lobby"].includes(s.phase)) return true;
   if (s.players.length < 3) {
@@ -144,14 +158,20 @@ export function drop(s, id, now = Date.now()) {
     s.notice = "Match stopped. At least three players are needed.";
     return true;
   }
-  if (current && !["reveal", "scores"].includes(s.phase)) return draw(s, now);
+  if (s.phase === "prepare") return checkReady(s, now);
+  if (current && !["reveal", "scores"].includes(s.phase))
+    return beginTurn(s, now);
   if (s.phase === "guess" && guessers(s).every((p) => s.locked.includes(p.id)))
     return phase(s, "collect", 6, now);
   return true;
 }
 function resolve(s, privateData, now) {
   const target = privateData[giver(s)];
-  if (!valid(target)) return retry(s, now);
+  if (!valid(target)) {
+    s.notice = "Waiting for the clue giver to reconnect…";
+    return phase(s, "collect", 6, now);
+  }
+  s.notice = "";
   const results = guessers(s).map(({ id, name, color }) => {
     const value = privateData[id] ?? null,
       dist = value == null ? 100 : Math.abs(value - target);
@@ -172,10 +192,6 @@ function resolve(s, privateData, now) {
 export function tick(s, data, now = Date.now()) {
   if (!s.deadline || s.deadline > now) return false;
   switch (s.phase) {
-    case "intro":
-      return phase(s, "clue", s.cfg.timed ? s.cfg.clue : 0, now);
-    case "clue":
-      return retry(s, now);
     case "guess":
       return phase(s, "collect", 6, now);
     case "collect":
@@ -198,14 +214,18 @@ export function act(s, id, msg, data, now = Date.now()) {
     host = id === s.host;
   if (type === "start" && host) return start(s, now);
   if (type === "lobby" && host && s.phase === "final") return reset(s);
+
   if (
-    type === "clue" &&
-    s.phase === "clue" &&
-    giver(s) === id &&
-    clean(value, 80)
+    type === "clues" &&
+    s.phase === "prepare" &&
+    !ready(s, id) &&
+    Array.isArray(value) &&
+    value.length === 2
   ) {
-    s.clue = clean(value, 80);
-    return phase(s, "guess", s.cfg.timed ? s.cfg.guess : 0, now);
+    const clues = [clean(value[0], 80), clean(value[1], 80)];
+    if (!clues.every(Boolean)) return false;
+    assignments(s, id).forEach((job) => (job.clue = clues[job.slot]));
+    return checkReady(s, now);
   }
   if (
     type === "lock" &&
@@ -230,7 +250,8 @@ export function act(s, id, msg, data, now = Date.now()) {
   }
   if (type === "next" && s.phase === "scores" && host) {
     s.order.shift();
-    return draw(s, now);
+    s.jobs.shift();
+    return beginTurn(s, now);
   }
   return false;
 }

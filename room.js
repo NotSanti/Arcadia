@@ -30,7 +30,7 @@ async function identify(token) {
   ).join("");
 }
 export function room({ code, name, avatar, create, resume }, render, status) {
-  const saved = resume ? JSON.parse(sessionStorage.trail || "null") : null;
+  const saved = resume ? JSON.parse(sessionStorage.trailV2 || "null") : null;
   const token = saved?.token || crypto.randomUUID();
   let state = saved?.state,
     me,
@@ -45,7 +45,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     lastContact = Date.now(),
     pending;
   const links = new Map();
-  const address = "arcadia-prism-v1-" + code;
+  const address = "arcadia-prism-v2-" + code;
   const person = (id, name, avatar) => ({
     id,
     name,
@@ -57,16 +57,25 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     if (c?.open) c.send(m);
   };
   const save = () =>
-    (sessionStorage.trail = JSON.stringify({ token, state, secret }));
+    (sessionStorage.trailV2 = JSON.stringify({ token, state, secret }));
   function paint() {
     if (!state || stopped) return;
-    if (secret?.turn !== state.turn) secret = { turn: state.turn };
-    if (
-      me === giver(state) &&
-      ["intro", "clue"].includes(state.phase) &&
-      secret.value == null
-    )
-      secret.value = Math.floor(Math.random() * 101);
+
+    if (!secret || secret.match !== state.match) {
+      secret = {
+        match: state.match,
+        targets: Array.from({ length: 2 }, () =>
+          Math.floor(Math.random() * 101),
+        ),
+        drafts: ["", ""],
+      };
+    }
+    if (secret.turn !== state.turn) {
+      secret.turn = state.turn;
+      delete secret.value;
+      if (state.phase !== "prepare" && giver(state) === me && state.jobs.length)
+        secret.value = secret.targets[state.jobs[0].slot];
+    }
     if (
       pending &&
       (state.turn !== pending.turn ||
@@ -75,7 +84,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     )
       pending = null;
     save();
-    render(state, me, secret.value, leader, clock);
+    render(state, me, secret, leader, clock);
     if (state.phase === "collect") disclose();
   }
   function disclose() {
@@ -99,14 +108,15 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     if (!state || stopped) return;
     if (type === "lock") {
       if (state.locked.includes(me) || pending?.type === "lock") return;
-      secret = { turn: state.turn, value };
+      secret.value = value;
+      value = undefined;
       save();
     }
     const m = { type, value, phase: state.phase, turn: state.turn };
     if (leader) {
       if (act(state, me, m, disclosures)) publish();
     } else {
-      if (type === "lock" || type === "clue") pending = m;
+      if (type === "lock" || type === "clues") pending = m;
       send(upstream, m);
     }
   }
@@ -190,7 +200,7 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     clearInterval(loop);
     clearTimeout(retry);
     peer?.destroy();
-    if (clear) sessionStorage.removeItem("trail");
+    if (clear) sessionStorage.removeItem("trailV2");
   }
   function fail(msg) {
     stop();
@@ -337,6 +347,10 @@ export function room({ code, name, avatar, create, resume }, render, status) {
     connect(create || saved?.state.host === id);
   });
   return {
+    draft(index, text) {
+      secret.drafts[index] = text;
+      save();
+    },
     command,
     settings(cfg) {
       if (leader && state.phase === "lobby") {

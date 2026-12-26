@@ -9,10 +9,10 @@ Arcadia is a mobile-first game library for friends. Its first game, **Prism Trai
 ## Play a match
 
 1. Choose **Host lobby**, set a name and avatar, then share the invitation link or six-character code. Friends can use **Join lobby**.
-2. Open **Edit** to pick genres, set the number of rotations, change the timers or add your own pairs. You can mix 17 genres and 204 original topics. A game needs at least one distinct topic per round.
-3. The first clue giver is chosen at random. Only that player sees the hidden target. For a spectrum from “Pocket sized” to “Room sized”, a clue might be “a folding bike”. Avoid giving the actual number.
-4. Everyone else moves a marker independently using touch, mouse, arrow keys or the plus and minus controls. Select **Lock in guess** when ready. Guesses stay private until the guessing phase closes.
-5. After the reveal, the host advances from the standings. Each player gives one clue per rotation. The highest score wins. Lower average distance breaks ties, and players still tied share the win.
+2. Open **Edit** to choose from 17 genres and 204 topics, add your own pairs, or change the scoring difficulty and reveal speed. Pick enough topics for two rounds per player.
+3. Everyone writes two clues at the same time, with no countdown. Only you see your two target fans. Aim for the teal center. For example, between “Pocket sized” and “Room sized”, you might write “a folding bike”. When everyone submits, the first of two rotations begins.
+4. For each friend's clue, tap or drag the half-circle dial, or use the arrow keys. The needle clicks at each step. Toggle sound and vibration separately on supported devices. Select **Lock in guess** when ready. The round closes when everyone guessing has locked in or four minutes have passed.
+5. Check the colored markers and points at reveal. The host advances from the standings. Each clue appears once, so a three-player match has six rounds. Highest total wins. Lower average distance breaks ties, and players still tied share the win.
 
 | Points | Classic distance | Relaxed | Expert |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Arcadia is a mobile-first game library for friends. Its first game, **Prism Trai
 | 1 | ≤18% | ≤24% | ≤12% |
 | 0 | >18% | >24% | >12% |
 
-Distance is measured on the entire 0–100 track. A perfect guess hits the exact target. A missed guess earns zero points and counts as a distance of 100. The clue giver sits out scoring that round. Missing clues or missing targets trigger a replacement turn.
+Distance is measured on the entire 0–100 track. A perfect guess hits the exact target. A missed guess earns zero points and counts as a distance of 100. The clue giver sits out scoring that round. The room waits for a disconnected clue giver to rejoin during the recovery window.
 
 ## Connectivity and privacy
 

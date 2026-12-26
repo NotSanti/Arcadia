@@ -38,19 +38,37 @@ it("rejects empty and exhausted packs", () => {
   ];
   expect(start(s)).toBe(false);
 });
+function prepare(s) {
+  start(s, 0);
+  for (const p of s.players)
+    send(s, p.id, "clues", [p.id + " first", p.id + " second"], {}, 0);
+}
+it("waits for exactly two clues per person and rejects duplicates", () => {
+  const s = setup();
+  start(s, 0);
+  expect(s.jobs.length).toBe(6);
+  expect(send(s, "b", "clues", ["a", " "])).toBe(false);
+  expect(send(s, "a", "clues", ["a", "b"])).toBe(true);
+  expect(send(s, "a", "clues", ["c", "d"])).toBe(false);
+  send(s, "b", "clues", ["c", "d"]);
+  expect(s.phase).toBe("prepare");
+  expect(s.deadline).toBe(0);
+  send(s, "c", "clues", ["e", "f"]);
+  expect(s.phase).toBe("guess");
+  expect(s.deadline).toBe(244000);
+});
 it("keeps secrets out of public snapshots and resolves one time per turn", () => {
   const s = setup();
-  s.cfg.cycles = 2;
-  start(s, 0);
+
+  prepare(s);
   const turns = [];
   for (let i = 0; i < 6; i++) {
     const g = giver(s),
       [a, b] = s.players.map((p) => p.id).filter((id) => id !== g),
       data = {};
     turns.push(g);
-    tick(s, data, 3000);
-    expect(send(s, a, "clue", "fake")).toBe(false);
-    expect(send(s, g, "clue", "hello")).toBe(true);
+    expect(s.clue).toBe(g + (i < 3 ? " first" : " second"));
+    expect(s.deadline).toBe(240000);
     expect(send(s, g, "lock")).toBe(false);
     send(s, a, "lock");
     expect(send(s, a, "lock")).toBe(false);
@@ -76,12 +94,11 @@ it("keeps secrets out of public snapshots and resolves one time per turn", () =>
 });
 it("times out absent guesses and stops below minimum", () => {
   const s = setup();
-  start(s, 0);
-  tick(s, {}, 3000);
+  prepare(s);
   const g = giver(s);
-  send(s, g, "clue", "example");
-  tick(s, {}, 35000);
-  send(s, g, "open", 0, {}, 36000);
+  expect(tick(s, {}, 239999)).toBe(false);
+  tick(s, {}, 240000);
+  send(s, g, "open", 0, {}, 240001);
   expect(s.history[0].results.every((x) => x.pts === 0)).toBe(true);
   drop(s, g);
   expect(s.phase).toBe("lobby");
@@ -107,33 +124,25 @@ it("ranks equal totals by average distance and keeps exact ties", () => {
 it("voids a dropped giver turn without losing other seats", () => {
   const s = setup();
   s.players.push({ id: "d", name: "D", online: true });
-  start(s, 0);
+  prepare(s);
   const g = giver(s),
     next = s.order[1];
   drop(s, g, 1000);
   expect(s.history).toHaveLength(0);
   expect(giver(s)).toBe(next);
-  expect(s.order).toHaveLength(3);
-  expect(s.turn).toBe(2);
+  expect(s.order).toHaveLength(6);
+  expect(s.turn).toBe(3);
 });
-it("rejects stale rounds, late clues and a non-host start", () => {
+
+it("rejects stale rounds, late locks and a non-host start", () => {
   const s = setup();
   expect(send(s, "b", "start")).toBe(false);
-  start(s, 0);
-  tick(s, {}, 3000);
-  const g = giver(s);
-  send(s, g, "clue", "too late", {}, 48000);
-  expect(s.turn).toBe(2);
-  expect(s.clue).toBe("");
-  tick(s, {}, 51000);
+  prepare(s);
+  const other = s.players.find((p) => p.id !== giver(s)).id;
   expect(
-    act(
-      s,
-      g,
-      { turn: 1, phase: "clue", type: "clue", value: "stale" },
-      {},
-      52000,
-    ),
+    act(s, other, { type: "lock", turn: 1, phase: "guess" }, {}, 1000),
   ).toBe(false);
-  expect(s.phase).toBe("clue");
+  send(s, other, "lock", null, {}, 240000);
+  expect(s.locked).toEqual([]);
+  expect(s.phase).toBe("collect");
 });
