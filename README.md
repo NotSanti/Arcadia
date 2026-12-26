@@ -1,4 +1,4 @@
-# Playroom
+# Arcadia
 
 Mobile-first static game catalog with six illustrated lobby placeholders. No gameplay yet.
 

@@ -10,7 +10,7 @@ const max=[8,10,8,6,10,12],min=[3,2,2,2,4,2]
 const icon=name=>'<i data-lucide="'+name+'"></i>'
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let player=localStorage.player||'Guest', hearts=JSON.parse(localStorage.hearts||'[]'), favorites=false
-$('main').innerHTML=`<header><strong><b>${icon('gamepad-2')}</b>Playroom</strong><button id="profile"><span>👾</span><em></em>${icon('chevron-down')}</button></header>
+$('main').innerHTML=`<header><strong><b>${icon('gamepad-2')}</b>Arcadia</strong><button id="profile"><span>👾</span><em></em>${icon('chevron-down')}</button></header>
 <section>${sky}<div><h1>Game night</h1><p>Start a lobby or join your friends.</p>
 <nav><button class="primary" id="host">${icon('plus')}Host lobby</button><button id="join">${icon('hash')}Join with code</button></nav></div></section>
 <aside><h2>Game library</h2><button aria-label="Search games" id="search">${icon('search')}</button></aside>
@@ -65,7 +65,7 @@ dialog.onclose=cleanup
 function connect(i,invite){
 cleanup()
 const code=invite||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')
-const id='playroom-v1-'+code
+const id='arcadia-v1-'+code
 modal(invite?'Joining lobby…':'Creating lobby…','<p>Connecting to the signaling service…</p>')
 const p=peer=invite?new Peer():new Peer(id)
 function fail(message){
